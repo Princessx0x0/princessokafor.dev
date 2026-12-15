@@ -1,43 +1,35 @@
-# Astro Starter Kit: Minimal
+# princessokafor.dev
+
+My personal site and blog. Built with [Astro](https://astro.build), deployed to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`.
+
+## How the homepage works
+
+The homepage has four sections, and only one of them ever needs hand-editing:
+
+1. **Hero** (`src/pages/index.astro`): photo, name, tagline. Rarely changes.
+2. **Featured build**: whichever post in `src/content/blog/` has `featured: true` in its frontmatter. To swap the flagship, move that flag to another post. The section reads `summary`, `cover`, `coverAlt`, `repo` and `stats` from the same frontmatter.
+3. **Write-ups**: every post in `src/content/blog/` and `src/content/vera/`, newest first. Add a markdown file and it appears.
+4. **About**: background and contact.
+
+## Writing a new post
+
+Create `src/content/blog/NN-slug.md`:
+
+```md
+---
+title: "Post title"
+date: 2027-01-10
+description: "One or two sentences for the post header and search results."
+tags: ["AWS", "Terraform"]
+---
+```
+
+Images go in `public/images/<post>/` and are referenced as `/images/<post>/file.webp`. Set `draft: true` to hide a post.
+
+## Run locally
 
 ```sh
-npm create astro@latest -- --template minimal
+npm ci
+npm run dev      # http://localhost:4321
+npm run build    # output in dist/
 ```
-
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
-
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
-
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).

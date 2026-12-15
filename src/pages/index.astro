@@ -3,19 +3,26 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Nav from '../components/Nav.astro';
 
-const veraPosts = (await getCollection('vera'))
-  .sort((a, b) => (a.data.order ?? 0) - (b.data.order ?? 0));
-
+// Section 2: the flagship is whichever blog post has `featured: true` (newest wins).
+// Swapping the flagship is a one-line frontmatter change, no edits here.
 const blogPosts = (await getCollection('blog'))
   .filter(p => !p.data.draft)
   .sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime());
+const flagship = blogPosts.find(p => p.data.featured);
+
+// Section 3: every write-up, newest first. New markdown file = new row, nothing else to touch.
+const veraPosts = await getCollection('vera');
+const writing = [
+  ...blogPosts.map(p => ({ post: p, series: null as string | null })),
+  ...veraPosts.map(p => ({ post: p, series: 'VERA series' })),
+].sort((a, b) => new Date(b.post.data.date).getTime() - new Date(a.post.data.date).getTime());
 
 const fmtDate = (d: string) =>
   new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 ---
 <BaseLayout
-  title="Princess Okafor · Product Engineer, Cloud & AI Systems"
-  description="Princess Okafor, a full-stack product engineer building production AI systems end to end: infrastructure, security architecture, and the product layer. GCP certified (ACE, PCNE). Currently building AI agents."
+  title="Princess Okafor · Cloud Engineer, Networking & Security"
+  description="Princess Okafor, a cloud engineer focused on networking and security on AWS and Google Cloud. Google Cloud certified Professional Cloud Network Engineer and Associate Cloud Engineer. I build things, break them on purpose, and write up what I learn."
   path="/"
 >
 
@@ -26,23 +33,18 @@ const fmtDate = (d: string) =>
 <!-- ── HERO ── -->
 <section class="hero">
   <div class="hero-left">
-    <p class="hero-eyebrow">Product Engineer · Cloud & AI Systems</p>
+    <p class="hero-eyebrow">Cloud engineer · Networking & security</p>
     <h1 class="hero-name">Princess<br><em>Okafor</em></h1>
     <div class="hero-rule"></div>
     <p class="hero-tagline">
-      I build production AI systems end to end, from infrastructure and security architecture through
-      to the product people actually touch. I don't stop at making things work; I make them
-      <strong>explainable, auditable, and trustworthy by design</strong>.
-      Right now I am building <strong>AI agents</strong>.
+      I started out designing the screens people tap. Now I build the clouds behind them,
+      <strong>break them on purpose</strong>, and write honestly about what went wrong.
+      Curious by default, stubborn about root causes, and happiest when a network diagram finally clicks.
     </p>
     <div class="hero-typewriter"><span id="tw"></span></div>
     <div class="hero-certs">
-      <span class="cert">GCP ACE</span>
-      <span class="cert">GCP PCNE</span>
-      <span class="cert">Terraform</span>
-      <span class="cert">FastAPI · Cloud Run</span>
-      <span class="cert">Vertex AI · Gemini</span>
-      <span class="cert">BGP · HA VPN</span>
+      <a class="cert" href="https://www.credly.com/badges/ed71a1e5-8743-47fd-a96d-79b27ac7090b" target="_blank" rel="noopener">Google Cloud Professional Cloud Network Engineer</a>
+      <a class="cert" href="https://www.credly.com/badges/d03a5c58-ac30-44ce-966d-7c633990fa65" target="_blank" rel="noopener">Google Cloud Associate Cloud Engineer</a>
     </div>
   </div>
 
@@ -65,220 +67,68 @@ const fmtDate = (d: string) =>
 
 <div class="divider"></div>
 
-<!-- ── NOW ── -->
-<section class="now-section fade-up" id="now">
-  <div class="section-header">
-    <div class="section-header-left">
-      <span class="s-label">Now building</span>
-      <h2 class="s-title">AI <em>agents</em></h2>
-    </div>
-  </div>
-
-  <p class="now-lead">
-    I am working through an agent engineering bootcamp, structured in four stages:
-    <strong>build, scale, govern, optimise</strong>, with labs submitted weekly.
-    Both agents below run on <strong>Google's Agent Development Kit</strong> with a CopilotKit front end.
-  </p>
-
-  <div class="now-grid">
-    <div class="now-card">
-      <div class="now-status">Lab work · in progress</div>
-      <h3>Social Spark</h3>
-      <p>
-        The bootcamp's teaching agent. The instructor supplies the base build and we fork it,
-        then extend it through the weekly lab sequence. Hand it a topic or a rough draft and it
-        researches the subject, writes a post shaped for the platform you are targeting, and
-        publishes it through Buffer or straight to the platform.
-      </p>
-      <p class="now-caveat">
-        Credit where it is due: the foundation is the instructor's, not mine. My work is the
-        extensions each lab asks for.
-      </p>
-      <div class="p-tags">
-        <span class="tag">Google ADK</span><span class="tag">CopilotKit</span><span class="tag">Buffer</span>
+<!-- ── FLAGSHIP ── -->
+{flagship && (
+<section class="flag-section" id="featured">
+  <div class="flag-inner fade-up">
+    <div class="flag-left">
+      <p class="flag-eyebrow">Featured build</p>
+      <h2 class="flag-heading"><a href={`/blog/${flagship.id}`}>{flagship.data.title.split(/[?:]/)[0]}{flagship.data.title.includes('?') ? '?' : ''}</a></h2>
+      <p class="flag-body">{flagship.data.summary ?? flagship.data.description}</p>
+      {flagship.data.tags && (
+        <div class="flag-tags">
+          {flagship.data.tags.slice(0, 6).map(t => <span>{t}</span>)}
+        </div>
+      )}
+      <div class="flag-ctas">
+        <a class="flag-cta" href={`/blog/${flagship.id}`}>Read the write-up</a>
+        {flagship.data.repo && <a class="flag-cta ghost" href={flagship.data.repo} target="_blank" rel="noopener">Code on GitHub</a>}
       </div>
     </div>
 
-    <div class="now-card is-next">
-      <div class="now-status">Designing · unnamed</div>
-      <h3>Trip planner</h3>
-      <p>
-        My own build for the back half of the bootcamp. You give it the constraints that actually
-        decide a trip, how many of you are going, the budget, the vibe you are after, and it plans
-        the whole itinerary around them rather than returning a list of attractions.
-      </p>
-      <p>
-        The next piece is an <strong>MCP server</strong> wrapping GetYourGuide and Booking.com, so the
-        agent can price and book what it proposes instead of just suggesting it.
-      </p>
-      <div class="p-tags">
-        <span class="tag">Google ADK</span><span class="tag">MCP</span><span class="tag">CopilotKit</span>
-      </div>
-    </div>
-  </div>
-
-  <p class="now-note">
-    These are labs and works in progress, not finished products. A build series follows when there
-    is something worth writing up.
-  </p>
-</section>
-
-<div class="divider"></div>
-
-<!-- ── VERA ── -->
-<section class="vera-section" id="vera">
-  <div class="vera-inner fade-up">
-
-    <div class="vera-left">
-      <p class="vera-eyebrow">MSc dissertation</p>
-      <h2 class="vera-heading"><em>VERA</em></h2>
-      <p class="vera-full-name">Verified · Explainable · Responsible Assessment</p>
-
-      <p class="vera-body">
-        Automated hiring tools are under growing legal and regulatory scrutiny, and for good reason.
-        Most operate as black boxes: no audit trail, no explainability, no defence when a candidate
-        challenges a decision. <strong>VERA was my attempt at the opposite.</strong>
-      </p>
-
-      <p class="vera-body">
-        It runs structured, conversational assessments with no video and no audio. A recruiter defines
-        the role, VERA generates a competency framework that a human has to approve before any
-        evaluation begins, and every score is anchored to that rubric and evidenced by the candidate's
-        own words. No facial analysis, no biometric data, no opacity.
-      </p>
-
-      <p class="vera-body">
-        My dissertation is its <strong>integrity layer</strong>, which addresses the problem that moving
-        to text creates: once an assessment is typed, the answers could have been written by a language
-        model. Every obvious fix reintroduces the bias I was trying to escape, so the layer compares each
-        candidate only against their own earlier baseline, using nine coarse per-turn aggregates that
-        describe behaviour without identifying anyone.
-      </p>
-
-      <p class="vera-body">
-        I evaluated it against eight synthetic adversarial agents, each with its expected result committed
-        to source before the run. All eight landed where predicted, including the two built specifically
-        to defeat the system. They did defeat it, which is the finding I most wanted to report rather
-        than quietly repair.
-      </p>
-
-      <blockquote class="vera-origin">
-        VERA is no longer in active development. It remains the deepest system I have built, and the
-        build series is the full account of how it worked and where it broke.
-      </blockquote>
-
-      <a class="vera-cta" href="/blog/vera">Read the build series</a>
-    </div>
-
-    <div class="vera-right">
-      <div class="vera-stat-grid">
-        <div class="vera-stat">
-          <div class="vera-stat-num">8<span style="font-size:1.4rem">/8</span></div>
-          <div class="vera-stat-label">Adversarial agents classified as predicted</div>
-        </div>
-        <div class="vera-stat">
-          <div class="vera-stat-num">&lt;10<span style="font-size:1.4rem">s</span></div>
-          <div class="vera-stat-label">Framework generation, was 8m 25s</div>
-        </div>
-        <div class="vera-stat">
-          <div class="vera-stat-num">9</div>
-          <div class="vera-stat-label">Coarse aggregates per turn, and nothing else</div>
-        </div>
-        <div class="vera-stat">
-          <div class="vera-stat-num">0</div>
-          <div class="vera-stat-label">Biometrics collected, by construction</div>
-        </div>
-      </div>
-
-      <div class="vera-principles">
-        <div class="vera-principle">Every candidate receives a score, evidence, and a reason</div>
-        <div class="vera-principle">No facial analysis, no voice scoring, no biometric surveillance</div>
-        <div class="vera-principle">Integrity findings are ordinal evidence, never a numeric likelihood, because a number invites a reviewer to defer to it instead of reading the evidence</div>
-        <div class="vera-principle">Each candidate is compared only against their own baseline, never against a population</div>
-        <div class="vera-principle">Only candidates faster than their own baseline are flagged. Slowness is nerves, fatigue or disability, and is never penalised</div>
-        <div class="vera-principle">Every report states the forms of assistance the system cannot detect, including the clean ones, so "could not measure" is never dressed up as "found nothing wrong"</div>
-        <div class="vera-principle">VERA never rejects anyone autonomously. It produces the evidence and a human makes the call</div>
-      </div>
-    </div>
-
-  </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ── BLOG ── -->
-<div class="blog-section fade-up" id="blog">
-  <div class="section-header">
-    <div class="section-header-left">
-      <span class="s-label">From the blog</span>
-      <h2 class="s-title"><em>Writing</em></h2>
-    </div>
-  </div>
-
-  <!-- VERA cluster -->
-  <div class="blog-vera-cluster">
-    <div class="cluster-label">VERA · Build series</div>
-    <div class="writing-list">
-      {veraPosts.map(post => (
-        <a href={`/blog/${post.id}`} class="writing-item">
-          <span class="w-date">{fmtDate(post.data.date)}</span>
-          <span class="w-title">{post.data.title}</span>
-          <span class="w-arrow">↗</span>
+    <div class="flag-right">
+      {flagship.data.cover && (
+        <a class="flag-cover" href={`/blog/${flagship.id}`}>
+          <img src={flagship.data.cover} alt={flagship.data.coverAlt ?? ''} loading="lazy" />
         </a>
-      ))}
+      )}
+      {flagship.data.stats && (
+        <div class="flag-stat-grid">
+          {flagship.data.stats.map(st => (
+            <div class="flag-stat">
+              <div class="flag-stat-num">{st.value}</div>
+              <div class="flag-stat-label">{st.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  </div>
+</section>
+)}
+
+<!-- ── WRITING ── -->
+<div class="blog-section fade-up" id="writing">
+  <div class="section-header">
+    <div class="section-header-left">
+      <span class="s-label">Everything I've written</span>
+      <h2 class="s-title"><em>Write-ups</em></h2>
     </div>
   </div>
 
-  <!-- All other posts -->
-  <div class="writing-list" style="margin-top: 2rem;">
-    {blogPosts.map(post => (
+  <div class="writing-list">
+    {writing.map(({ post, series }) => (
       <a href={`/blog/${post.id}`} class="writing-item">
         <span class="w-date">{fmtDate(post.data.date)}</span>
-        <span class="w-title">{post.data.title}</span>
+        <span class="w-title">
+          {series && <span class="w-series">{series}</span>}
+          {post.data.title}
+        </span>
         <span class="w-arrow">↗</span>
       </a>
     ))}
   </div>
 </div>
-
-<div class="divider"></div>
-
-<!-- ── PROJECTS ── -->
-<section class="projects-section" id="projects">
-  <div class="projects-inner fade-up">
-    <div class="section-header">
-      <div class="section-header-left">
-        <span class="s-label">Selected work</span>
-        <h2 class="s-title">Projects</h2>
-      </div>
-    </div>
-    <div class="projects-grid">
-
-      <div class="p-card">
-        <div class="p-glyph">◇ 01</div>
-        <div class="p-name">AIVA · Emotionally Aware AI Budgeting</div>
-        <p class="p-desc">MSc capstone. A modular Python/FastAPI service on Cloud Run, built on the insight that financial decisions are emotion-driven. Debugged a cascading failure where horizontal autoscaling masked upstream API exhaustion, then fixed it with rate limiting and wrote it up as a post-incident review.</p>
-        <div class="p-tags"><span class="tag">FastAPI</span><span class="tag">Cloud Run</span><span class="tag">RAG</span><span class="tag">Gemini</span></div>
-      </div>
-
-      <div class="p-card">
-        <div class="p-glyph">◈ 02</div>
-        <div class="p-name">Bloom · Plant Diagnosis</div>
-        <p class="p-desc">Lead architect, 4th place at the GDG London hackathon. Diagnoses plant health from a photo and generates an image of what the healthy plant should look like. Multi-model pipeline orchestrating Vertex AI and Imagen, shipped to Cloud Run in 36 hours with runtime secret retrieval.</p>
-        <div class="p-tags"><span class="tag">Gemini</span><span class="tag">Imagen</span><span class="tag">Firestore</span><span class="tag">Cloud Run</span></div>
-      </div>
-
-      <a href="/blog/02-ha-vpn-bgp" class="p-card">
-        <div class="p-glyph">◉ 03</div>
-        <div class="p-name">Hybrid AI Inference Platform</div>
-        <p class="p-desc">Local LLM inference (Ollama) routed to isolated cloud VMs across a dual-VPC Terraform architecture with an HA VPN mesh and BGP dynamic routing. Sub-40s reconvergence validated by failure-injection testing on live tunnels. Written up in three posts.</p>
-        <div class="p-tags"><span class="tag">GCP</span><span class="tag">BGP</span><span class="tag">Terraform</span><span class="tag">Ollama</span></div>
-        <div class="p-arrow">↗</div>
-      </a>
-
-    </div>
-  </div>
-</section>
 
 <div class="divider"></div>
 
@@ -290,42 +140,43 @@ const fmtDate = (d: string) =>
     <div class="about-stats">
       <div>
         <div class="a-stat-num">2×</div>
-        <div class="a-stat-label">GCP Certified</div>
+        <div class="a-stat-label">Google Cloud certified</div>
       </div>
       <div>
         <div class="a-stat-num">3 yrs</div>
-        <div class="a-stat-label">Product Design (prev.)</div>
+        <div class="a-stat-label">Product design, before cloud</div>
       </div>
       <div>
         <div class="a-stat-num">MSc</div>
         <div class="a-stat-label">Applied Comp. Sci · Lincoln</div>
       </div>
       <div>
-        <div class="a-stat-num">2026</div>
-        <div class="a-stat-label">MSc submitted · Aug</div>
+        <div class="a-stat-num">3rd · 4th</div>
+        <div class="a-stat-label">GDG London hackathons</div>
       </div>
     </div>
   </div>
 
   <div class="about-right">
-    <p>I build things that should not exist yet but clearly should, and then I write about the infrastructure that makes them run.</p>
+    <p>I like knowing what actually happens, not what the diagram says should happen.</p>
     <p>
-      I came into engineering through product design, three years of it, most recently at a payments company. That history is not behind me: it's the reason my systems have users at one end and infrastructure at the other, and I think about both at once.
+      I came into engineering through product design, three years of it, most recently at a payments company.
+      That never left me: I still think about the person at one end of a system while I am wiring up the network at the other.
     </p>
     <p>
-      I hold a BEng in Computer Engineering and two GCP certifications: Associate Cloud Engineer and Professional Cloud Network Engineer. My MSc in Applied Computer Science at the University of Lincoln was submitted in August 2026; I'm awaiting final results.
+      These days I work across <strong>AWS and Google Cloud</strong>, mostly on networking and security:
+      VPCs, security groups and firewalls, hybrid connectivity with HA VPN and BGP, least-privilege IAM, logging,
+      and everything in <strong>Terraform</strong>. I hold a BEng in Computer Engineering, an MSc in Applied Computer Science
+      from the University of Lincoln, and two Google Cloud certifications: Professional Cloud Network Engineer and Associate Cloud Engineer.
     </p>
     <p>
-      My dissertation is the integrity layer inside VERA, titled <em>a non-biometric, self-referential integrity layer for AI-mediated hiring assessment</em>. Moving an assessment from video to text removes an entire class of bias, but it creates a new problem: the answers could have been written by a language model. Every obvious fix reintroduces the bias I was trying to escape. AI-text detectors misclassify non-native English writers as machine-generated 48 to 76% of the time, keystroke dynamics are a biometric that identifies the person, and webcam proctoring penalises anyone who fidgets.
+      My favourite way to learn is to build something real, poke holes in it, and write down what broke.
+      Not tutorials, but honest working notes: what I tried, what failed, what I traded away, and what I would do differently.
     </p>
     <p>
-      So the layer compares each candidate only to their own earlier baseline. Nine coarse per-turn aggregates, with no identity, no answer text and no competency scores: enough to tell composing from transcribing, not enough to identify anyone. It flags only candidates faster than their own baseline, reports ordinal evidence rather than a numeric verdict, and is a standalone Python package with no import path to the scoring code, so the separation is verifiable by reading the imports rather than trusting my description of them.
-    </p>
-    <p>
-      I evaluated it against eight synthetic adversarial agents, each with its expected result committed to source before the run. All eight landed where predicted: no false positives on the honest profiles, all three forms of assistance caught, and the two agents built to defeat the system defeated it, which is the result I most wanted to publish. A method that measures deviation from your own baseline cannot catch someone who was assisted from the very first turn, because their baseline is assisted too. No threshold fixes that. Naming the blind spot is more useful than pretending it closed.
-    </p>
-    <p>
-      I write about what I build. Not tutorials, but honest working notes from inside the architecture. What broke. What I traded away. What I'd do differently. If you're building something too, that's the stuff that's actually useful.
+      I am looking for my next role in cloud, DevOps or cloud security, anywhere in England.
+      If you are hiring, building something interesting, or just want to talk VPCs,
+      <a href="mailto:hello@princessokafor.dev">say hello</a>.
     </p>
   </div>
 </div>
@@ -354,7 +205,7 @@ const fmtDate = (d: string) =>
 
 <script>
   // Typewriter
-  const phrases = ['building things that should not exist yet', 'GCP · Vertex AI · FastAPI · Terraform', 'Google ADK · MCP · CopilotKit', 'now building AI agents'];
+  const phrases = ['AWS · Google Cloud · Terraform', 'breaking things on purpose', 'reading every plan for "destroy"', 'writing down what went wrong'];
   let pi = 0, ci = 0, del = false;
   const el = document.getElementById('tw');
   function type() {
@@ -422,7 +273,7 @@ const fmtDate = (d: string) =>
       mix-blend-mode: multiply;
     }
 
-    .hero, .vera-section, .now-section, .blog-section, .projects-section, .about-section, footer {
+    .hero, .flag-section, .blog-section, .about-section, footer {
       position: relative;
       z-index: 1;
     }
@@ -517,6 +368,8 @@ const fmtDate = (d: string) =>
     }
 
     .cert {
+      text-decoration: none;
+      transition: background 0.2s, color 0.2s;
       font-family: var(--mono);
       font-size: 0.65rem;
       letter-spacing: 0.1em;
@@ -525,6 +378,8 @@ const fmtDate = (d: string) =>
       border: 1px solid var(--navy);
       color: var(--navy);
     }
+
+    .cert:hover { background: var(--navy); color: white; }
 
     /* ─── PHOTO ─── */
     .hero-right {
@@ -638,24 +493,24 @@ const fmtDate = (d: string) =>
       background: var(--rule);
     }
 
-    /* ─── VERA SECTION ─── */
-    .vera-section {
+    /* ─── FLAGSHIP ─── */
+    .flag-section {
       background: var(--vera-bg);
       color: white;
       overflow: hidden;
     }
 
-    .vera-inner {
+    .flag-inner {
       max-width: 1200px;
       margin: 0 auto;
       padding: 7rem 2.5rem;
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6rem;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 5rem;
       align-items: center;
     }
 
-    .vera-eyebrow {
+    .flag-eyebrow {
       font-family: var(--mono);
       font-size: 0.68rem;
       letter-spacing: 0.22em;
@@ -667,141 +522,101 @@ const fmtDate = (d: string) =>
       gap: 0.75rem;
     }
 
-    .vera-eyebrow::before {
-      content: '';
-      width: 24px;
-      height: 1px;
-      background: var(--rose);
-    }
+    .flag-eyebrow::before { content: ''; width: 24px; height: 1px; background: var(--rose); }
 
-    .vera-heading {
+    .flag-heading {
       font-family: var(--serif);
-      font-size: clamp(2.8rem, 5vw, 5rem);
+      font-size: clamp(2.6rem, 5vw, 4.6rem);
       font-weight: 300;
-      line-height: 0.95;
-      color: white;
-      margin-bottom: 0.5rem;
+      font-style: italic;
+      line-height: 1;
+      margin-bottom: 2rem;
       letter-spacing: -0.01em;
     }
 
-    .vera-heading em {
-      font-style: italic;
-      color: #7EAAEC;
-    }
+    .flag-heading a { color: #7EAAEC; text-decoration: none; }
+    .flag-heading a:hover { color: white; }
 
-    .vera-full-name {
-      font-family: var(--mono);
-      font-size: 0.65rem;
-      letter-spacing: 0.15em;
-      color: rgba(255,255,255,0.35);
-      text-transform: uppercase;
-      margin-bottom: 2.5rem;
-    }
-
-    .vera-body {
-      font-size: 1rem;
+    .flag-body {
+      font-size: 1.05rem;
       line-height: 1.8;
+      color: rgba(255,255,255,0.72);
+      margin-bottom: 2rem;
+    }
+
+    .flag-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 2.25rem; }
+
+    .flag-tags span {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
       color: rgba(255,255,255,0.7);
-      margin-bottom: 1.5rem;
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 0.2rem 0.6rem;
     }
 
-    .vera-body strong { color: white; font-weight: 500; }
+    .flag-ctas { display: flex; flex-wrap: wrap; gap: 0.9rem; }
 
-    .vera-origin {
-      font-family: var(--serif);
-      font-size: 1.15rem;
-      font-style: italic;
-      font-weight: 300;
-      color: rgba(255,255,255,0.55);
-      border-left: 2px solid var(--rose);
-      padding-left: 1.25rem;
-      margin: 2rem 0;
-      line-height: 1.6;
-    }
-
-    .vera-cta {
+    .flag-cta {
       display: inline-flex;
       align-items: center;
       gap: 0.6rem;
-      padding: 0.8rem 1.75rem;
+      padding: 0.8rem 1.6rem;
       background: var(--rose);
+      border: 1px solid var(--rose);
       color: white;
-      font-family: var(--sans);
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 500;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       text-decoration: none;
       transition: background 0.2s, transform 0.2s;
-      margin-top: 1rem;
     }
 
-    .vera-cta:hover { background: #B0698A; transform: translateX(3px); }
-    .vera-cta::after { content: '↗'; }
+    .flag-cta:hover { background: #B0698A; transform: translateX(3px); }
+    .flag-cta::after { content: '↗'; }
+    .flag-cta.ghost { background: transparent; border-color: rgba(255,255,255,0.3); }
+    .flag-cta.ghost:hover { background: rgba(255,255,255,0.08); }
 
-    .vera-right {
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
+    .flag-right { display: flex; flex-direction: column; gap: 1.5rem; }
+
+    .flag-cover {
+      display: block;
+      background: white;
+      padding: 0.6rem;
+      border: 1px solid rgba(255,255,255,0.12);
+      transition: transform 0.25s;
     }
 
-    .vera-stat-grid {
+    .flag-cover:hover { transform: translateY(-3px); }
+    .flag-cover img { display: block; width: 100%; height: auto; }
+
+    .flag-stat-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(4, 1fr);
       gap: 1px;
       background: rgba(255,255,255,0.08);
       border: 1px solid rgba(255,255,255,0.08);
     }
 
-    .vera-stat {
-      background: rgba(255,255,255,0.04);
-      padding: 1.75rem 1.5rem;
-    }
+    .flag-stat { background: rgba(255,255,255,0.04); padding: 1.25rem 1rem; }
 
-    .vera-stat-num {
+    .flag-stat-num {
       font-family: var(--serif);
-      font-size: 2.4rem;
+      font-size: 1.9rem;
       font-weight: 300;
       color: white;
       line-height: 1;
       margin-bottom: 0.4rem;
     }
 
-    .vera-stat-label {
+    .flag-stat-label {
       font-family: var(--mono);
-      font-size: 0.62rem;
-      letter-spacing: 0.14em;
+      font-size: 0.58rem;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: rgba(255,255,255,0.35);
-    }
-
-    .vera-principles {
-      display: flex;
-      flex-direction: column;
-      gap: 0;
-      border: 1px solid rgba(255,255,255,0.08);
-    }
-
-    .vera-principle {
-      padding: 1.1rem 1.5rem;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
-      display: flex;
-      align-items: flex-start;
-      gap: 1rem;
-      font-size: 0.88rem;
-      color: rgba(255,255,255,0.65);
-      line-height: 1.5;
-    }
-
-    .vera-principle:last-child { border-bottom: none; }
-
-    .vera-principle::before {
-      content: '✓';
-      font-family: var(--mono);
-      font-size: 0.75rem;
-      color: var(--rose);
-      flex-shrink: 0;
-      margin-top: 0.15rem;
+      color: rgba(255,255,255,0.4);
+      line-height: 1.4;
     }
 
     /* ─── BLOG SECTION ─── */
@@ -857,22 +672,17 @@ const fmtDate = (d: string) =>
 
     .s-link:hover { gap: 0.7rem; }
 
-    /* VERA blog cluster */
-    .blog-vera-cluster {
-      margin-bottom: 3rem;
-    }
-
-    .cluster-label {
-      font-family: var(--mono);
-      font-size: 0.63rem;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--ink-faint);
-      margin-bottom: 0;
-      padding: 0.6rem 1rem;
-      background: var(--blush);
-      border-left: 3px solid var(--rose);
+    .w-series {
       display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--rose);
+      background: var(--rose-light);
+      padding: 0.12rem 0.5rem;
+      margin-right: 0.6rem;
+      vertical-align: middle;
     }
 
     .writing-list { display: flex; flex-direction: column; }
@@ -918,72 +728,6 @@ const fmtDate = (d: string) =>
       transition: opacity 0.2s;
     }
 
-    /* ─── PROJECTS SECTION ─── */
-    .projects-section {
-      background: var(--off-white);
-      border-top: 1px solid var(--rule);
-      border-bottom: 1px solid var(--rule);
-    }
-
-    .projects-inner {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 6rem 2.5rem;
-    }
-
-    .projects-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1.5px;
-      background: var(--rule);
-      border: 1.5px solid var(--rule);
-      margin-top: 3rem;
-    }
-
-    .p-card {
-      background: var(--white);
-      padding: 2rem 1.75rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.85rem;
-      text-decoration: none;
-      color: inherit;
-      transition: background 0.2s;
-    }
-
-    /* only the cards that actually link anywhere get the clickable affordance */
-    a.p-card { cursor: pointer; }
-    a.p-card:hover { background: var(--blue-light); }
-    a.p-card:hover .p-arrow { transform: translate(3px,-3px); color: var(--blue); }
-
-    .p-glyph {
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      color: var(--rose);
-      letter-spacing: 0.1em;
-    }
-
-    .p-name {
-      font-family: var(--serif);
-      font-size: 1.35rem;
-      font-weight: 500;
-      color: var(--navy);
-      line-height: 1.2;
-    }
-
-    .p-desc {
-      font-size: 0.85rem;
-      color: var(--ink-muted);
-      line-height: 1.65;
-      flex: 1;
-    }
-
-    .p-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-    }
-
     .tag {
       font-family: var(--mono);
       font-size: 0.62rem;
@@ -991,14 +735,6 @@ const fmtDate = (d: string) =>
       color: var(--blue);
       background: var(--blue-light);
       padding: 0.18rem 0.55rem;
-    }
-
-    .p-arrow {
-      font-size: 1rem;
-      color: var(--ink-faint);
-      transition: transform 0.2s, color 0.2s;
-      align-self: flex-start;
-      margin-top: 0.25rem;
     }
 
     /* ─── ABOUT SECTION ─── */
@@ -1054,6 +790,7 @@ const fmtDate = (d: string) =>
     }
 
     .about-right strong { color: var(--ink); font-weight: 500; }
+    .about-right a { color: var(--blue); }
 
     /* ─── FOOTER ─── */
     footer {
@@ -1114,101 +851,6 @@ const fmtDate = (d: string) =>
 
     .fade-up.visible { opacity: 1; transform: translateY(0); }
 
-    /* ─── NOW ─── */
-    .now-section {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 6rem 2.5rem;
-    }
-
-    .now-lead {
-      font-family: var(--serif);
-      font-size: 1.3rem;
-      font-weight: 300;
-      line-height: 1.7;
-      color: var(--ink-muted);
-      max-width: 60ch;
-      margin: 1.5rem 0 3rem;
-    }
-
-    .now-lead strong { color: var(--navy); font-weight: 500; }
-
-    .now-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.5rem;
-    }
-
-    .now-card {
-      border: 1px solid var(--rule);
-      border-top: 2px solid var(--navy);
-      padding: 2rem 1.75rem;
-      background: var(--white);
-      display: flex;
-      flex-direction: column;
-      gap: 0.85rem;
-    }
-
-    .now-card.is-next { border-top-color: var(--rose); }
-
-    .now-status {
-      font-family: var(--mono);
-      font-size: 0.62rem;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--navy);
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .now-card.is-next .now-status { color: var(--rose); }
-
-    .now-status::before {
-      content: '';
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background: currentColor;
-      flex-shrink: 0;
-    }
-
-    .now-card h3 {
-      font-family: var(--serif);
-      font-size: 1.5rem;
-      font-weight: 400;
-      color: var(--navy);
-      line-height: 1.25;
-    }
-
-    .now-card p {
-      font-size: 0.93rem;
-      line-height: 1.75;
-      color: var(--ink-muted);
-    }
-
-    .now-caveat {
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      letter-spacing: 0.04em;
-      line-height: 1.7;
-      color: var(--ink-faint);
-      padding-left: 0.85rem;
-      border-left: 2px solid var(--rule);
-    }
-
-    .now-card .p-tags { margin-top: auto; padding-top: 0.5rem; }
-
-    .now-note {
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      letter-spacing: 0.08em;
-      color: var(--ink-faint);
-      margin-top: 2rem;
-      padding-left: 1rem;
-      border-left: 2px solid var(--rule);
-      line-height: 1.8;
-    }
-
     /* ─── RESPONSIVE ─── */
     @media (max-width: 900px) {
       .hero {
@@ -1218,23 +860,17 @@ const fmtDate = (d: string) =>
       .hero-left { padding-right: 0; }
       .hero-right { align-items: flex-start; margin-top: 3rem; }
       .photo-frame { width: 260px; height: 320px; }
-      .vera-inner { grid-template-columns: 1fr; gap: 3rem; }
+      .flag-inner { grid-template-columns: 1fr; gap: 3rem; padding: 5rem 2.5rem; }
       .about-section { grid-template-columns: 1fr; gap: 3rem; }
       .about-left { position: static; }
-      .projects-grid { grid-template-columns: 1fr 1fr; }
-      .now-grid { grid-template-columns: 1fr; }
-      .now-section { padding: 4rem 1.25rem; }
     }
 
     @media (max-width: 640px) {
       .hero { padding: 3rem 1.25rem 2.5rem; }
-      .vera-inner, .blog-section, .projects-inner, .about-section { padding-left: 1.25rem; padding-right: 1.25rem; }
+      .flag-inner, .blog-section, .about-section { padding-left: 1.25rem; padding-right: 1.25rem; }
       .footer-inner { flex-direction: column; gap: 1.5rem; text-align: center; }
-      .projects-grid { grid-template-columns: 1fr; }
       .writing-item { grid-template-columns: 70px 1fr; gap: 1rem; }
       .w-arrow { display: none; }
-      .vera-stat-grid { grid-template-columns: 1fr 1fr; }
-      .now-section { padding: 3.5rem 1.25rem; }
-      .now-lead { font-size: 1.15rem; }
+      .flag-stat-grid { grid-template-columns: 1fr 1fr; }
     }
 </style>
