@@ -8,7 +8,7 @@ interface Props {
 
 const {
   variant = 'home',
-  backHref = '/#blog',
+  backHref = '/#writing',
   backLabel = '← All writing',
 } = Astro.props;
 ---
@@ -20,10 +20,8 @@ const {
   ) : (
     <div class="nav-right">
       <ul class="nav-links">
-        <li><a href="#now">Now</a></li>
-        <li><a href="#vera">VERA</a></li>
-        <li><a href="#blog">Writing</a></li>
-        <li><a href="#projects">Projects</a></li>
+        <li><a href="#featured">Featured</a></li>
+        <li><a href="#writing">Writing</a></li>
         <li><a href="#about">About</a></li>
       </ul>
       <div class="nav-socials">

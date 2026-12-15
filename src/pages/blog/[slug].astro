@@ -26,15 +26,15 @@ const eyebrow = series
   ? `VERA · Build series · ${fmtDate(post.data.date)}`
   : fmtDate(post.data.date);
 
-const backHref = series ? '/blog/vera' : '/#blog';
+const backHref = series ? '/blog/vera' : '/#writing';
 const backLabel = series ? '← VERA build series' : '← All writing';
 
 const footerLinks = series
   ? [
       { href: '/blog/vera', label: '← Back to VERA series' },
-      { href: '/#blog', label: 'All writing →' },
+      { href: '/#writing', label: 'All writing →' },
     ]
-  : [{ href: '/#blog', label: '← All writing' }];
+  : [{ href: '/#writing', label: '← All writing' }];
 ---
 <PostLayout
   title={post.data.title}

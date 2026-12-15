@@ -9,6 +9,14 @@ const blog = defineCollection({
         description: z.string().optional(),
         tags: z.array(z.string()).optional(),
         draft: z.boolean().optional(),
+        // Flagship slot on the homepage. Set featured: true on ONE post to put it there;
+        // if several are featured, the newest wins.
+        featured: z.boolean().optional(),
+        summary: z.string().optional(),
+        cover: z.string().optional(),
+        coverAlt: z.string().optional(),
+        repo: z.string().url().optional(),
+        stats: z.array(z.object({ value: z.string(), label: z.string() })).optional(),
     }),
 });
 
